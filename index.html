@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Valentine</title>
+<style>
+  body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    background:#ffd6d6; /* peach-pink */
+    text-align:center;
+    overflow:hidden;
+  }
+
+  #page1,#page2{
+    height:100vh;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    position:relative;
+  }
+
+  img{
+    max-width:260px;
+    border-radius:12px;
+  }
+
+  h1{ color:black; margin:0 0 14px 0; }
+  .quote{ font-style:italic; font-size:16px; color:black; margin:10px 0 14px 0; }
+
+  /* Floating layer per page */
+  .float-layer{
+    position:absolute;
+    inset:0;
+    overflow:hidden;
+    pointer-events:none;
+    z-index:0;
+  }
+
+  /* content above floats */
+  .content{
+    position:relative;
+    z-index:2;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+  }
+
+  button{
+    padding:12px 25px;
+    font-size:20px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    margin:10px;
+  }
+
+  #yesBtn{
+    background:#4CAF50;
+    color:white;
+    font-size:22px; /* medium big */
+    padding:14px 30px;
+  }
+
+  /* Runaway NO: fixed so it never "disappears" behind stuff */
+  #noBtn{
+    background:#e74c3c;
+    color:white;
+    position:fixed;
+    z-index:5;
+  }
+
+  .float{
+    position:absolute;
+    opacity:0.85;
+    animation-name:up;
+    animation-timing-function:linear;
+    animation-fill-mode:forwards;
+    will-change:transform, opacity;
+  }
+
+  @keyframes up{
+    from{ transform:translateY(110vh); }
+    to{ transform:translateY(-20vh); }
+  }
+</style>
+</head>
+
+<body>
+
+<div id="page1">
+  <div id="heartsLayer" class="float-layer"></div>
+
+  <div class="content">
+    <h1>will you be my valantine !!! ❤️</h1>
+    <img src="pic1.jpeg" alt="pic1">
+
+    <div style="position:relative; margin-top:10px;">
+      <button id="yesBtn">YES</button>
+    </div>
+  </div>
+</div>
+
+<div id="page2" style="display:none;background:#ffd6d6;">
+  <div id="rosesLayer" class="float-layer"></div>
+
+  <div class="content">
+    <h1>omgggg omggggg yesssss yesss 😭😭</h1>
+    <p class="quote">“ flower flower cauliflower here you go take my ROSE FLOWER 🌹 😚”</p>
+    <img src="yay.jpeg" alt="yay">
+  </div>
+</div>
+
+<button id="noBtn">NO</button>
+
+<script>
+  const page1 = document.getElementById("page1");
+  const page2 = document.getElementById("page2");
+  const noBtn = document.getElementById("noBtn");
+  const heartsLayer = document.getElementById("heartsLayer");
+  const rosesLayer = document.getElementById("rosesLayer");
+
+  // Place NO near the YES button at start (page 1)
+  function positionNoNearYes(){
+    const yes = document.getElementById("yesBtn");
+    const r = yes.getBoundingClientRect();
+    // start to the right of YES
+    const startX = Math.min(window.innerWidth - 110, r.right + 20);
+    const startY = Math.min(window.innerHeight - 60, r.top + 6);
+    noBtn.style.left = startX + "px";
+    noBtn.style.top  = startY + "px";
+  }
+  positionNoNearYes();
+  window.addEventListener("resize", positionNoNearYes);
+
+  // Runaway NO (clamped so it stays on screen)
+  function moveNoAway(){
+    const btnW = noBtn.offsetWidth || 90;
+    const btnH = noBtn.offsetHeight || 50;
+    const pad = 10;
+
+    const maxX = Math.max(pad, window.innerWidth - btnW - pad);
+    const maxY = Math.max(pad, window.innerHeight - btnH - pad);
+
+    // If page2 is visible, keep NO off-screen-ish but still technically present
+    // (but user asked "remaining same", so we keep it active only on page1)
+    if(page1.style.display === "none") return;
+
+    const x = pad + Math.random() * (maxX - pad);
+    const y = pad + Math.random() * (maxY - pad);
+
+    noBtn.style.left = x + "px";
+    noBtn.style.top  = y + "px";
+  }
+
+  // Use mouseenter so it "runs away" instead of flickering/vanishing
+  noBtn.addEventListener("mouseenter", moveNoAway);
+  noBtn.addEventListener("touchstart", (e) => { e.preventDefault(); moveNoAway(); }, {passive:false});
+
+  // YES CLICK
+  document.getElementById("yesBtn").onclick = () => {
+    page1.style.display = "none";
+    page2.style.display = "flex";
+    // Hide NO on page2 so it doesn't look broken
+    noBtn.style.display = "none";
+  };
+
+  // Create float (hearts/roses) inside a specific layer
+  function spawnFloat(layer, emoji, startYvh, delayMs){
+    const el = document.createElement("div");
+    el.className = "float";
+    el.textContent = emoji;
+
+    el.style.left = (Math.random() * 100) + "vw";
+    el.style.top  = (startYvh ?? 110) + "vh";
+
+    const size = 16 + Math.random() * 18; // 16px - 34px
+    el.style.fontSize = size + "px";
+
+    const duration = 7 + Math.random() * 5; // 7-12s
+    el.style.animationDuration = duration + "s";
+    el.style.animationDelay = ((delayMs || 0)/1000) + "s";
+
+    layer.appendChild(el);
+
+    const ttl = (duration * 1000) + (delayMs || 0) + 800;
+    setTimeout(() => el.remove(), ttl);
+  }
+
+  function fillInitial(layer, emoji){
+    const count = 28;
+    for(let i=0;i<count;i++){
+      const startY = Math.random() * 110;
+      const delay  = Math.random() * 1200;
+      spawnFloat(layer, emoji, startY, delay);
+    }
+  }
+
+  function maintain(layer, emoji, isActiveFn){
+    setInterval(() => {
+      if(!isActiveFn()) return;
+
+      spawnFloat(layer, emoji, 110, 0);
+      if(Math.random() > 0.35) spawnFloat(layer, emoji, 110, 250);
+
+      const max = 45;
+      while(layer.children.length > max){
+        layer.removeChild(layer.firstChild);
+      }
+    }, 650);
+  }
+
+  // Hearts fill page 1 immediately
+  fillInitial(heartsLayer, "❤️");
+  maintain(heartsLayer, "❤️", () => page1.style.display !== "none");
+
+  // Roses on page 2
+  let rosesFilled = false;
+  const observer = new MutationObserver(() => {
+    if(page2.style.display !== "none" && !rosesFilled){
+      rosesFilled = true;
+      fillInitial(rosesLayer, "🌹");
+    }
+  });
+  observer.observe(page2, { attributes:true, attributeFilter:["style"] });
+
+  maintain(rosesLayer, "🌹", () => page2.style.display !== "none");
+</script>
+</body>
+</html>
